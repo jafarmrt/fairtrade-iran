@@ -1,7 +1,9 @@
 from django.apps import AppConfig
+from wagtail.users.apps import WagtailUsersAppConfig
 
 
 class CoreConfig(AppConfig):
+    default = True
     name = "core"
     verbose_name = "هسته"
 
@@ -35,6 +37,12 @@ class CoreConfig(AppConfig):
 
         # «بیشترین حجم پرونده: ۱۰ مگابایت», not «10.0 MB» (the units are in locale/fa).
         _persian_file_sizes()
+
+
+class FtUsersAppConfig(WagtailUsersAppConfig):
+    """Wagtail's users app with our one-page user form and a role column in the list (core/users.py)."""
+
+    user_viewset = "core.users.FtUserViewSet"
 
 
 def _persian_item_counts():

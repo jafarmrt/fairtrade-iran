@@ -194,3 +194,11 @@ td.ft-nowrap { white-space: nowrap; }
 .ft-file__button:hover, .ft-file__button:focus-visible { border-color: var(--w-color-secondary); }
 .ft-file__name { color: var(--w-color-text-meta); overflow-wrap: anywhere; }
 .ft-file__input { position: absolute; inset-inline-start: 0; inset-block-end: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* The user form (core/users.py): groups with one line on what each opens. */
+.ft-user-form h2 { margin-block: 1.5rem 1rem; }
+.ft-user-form h2:first-child { margin-top: 0; }
+.ft-user-form .fields { margin: 0; padding: 0; list-style: none; }
+.ft-choice { display: inline-block; line-height: 1.7; }
+.ft-choice__help { display: block; font-size: .875rem; color: var(--w-color-text-meta); }
+.ft-user-form__members .w-field__input > div:not([class*="error"]) { max-height: 18rem; overflow-y: auto; }

@@ -55,7 +55,7 @@ INSTALLED_APPS = [
     "wagtail.locales",
     "wagtail.embeds",
     "wagtail.sites",
-    "wagtail.users",
+    "core.apps.FtUsersAppConfig",  # wagtail.users with our user form (core/users.py)
     "wagtail.snippets",
     "wagtail.documents",
     "wagtail.images",

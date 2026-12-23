@@ -266,7 +266,8 @@ async function step(name, fn) {
   await step('a23', async () => { await go('/admin/settings/core/membershipsettings/'); await shot(p, 'a23-membership-settings', { main: true }); });
   await step('a24', async () => {
     await go('/admin/users/new/');
-    const tab = p.locator('[role=tab]:has-text("نقش")'); if (await tab.count()) await tab.first().click();
+    await p.locator('h2:has-text("نقش و دسترسی")').evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await p.evaluate(() => window.scrollBy(0, -70));  // below the sticky header
     await shot(p, 'a24-user', { main: true });
   });
   await step('a03', async () => {
