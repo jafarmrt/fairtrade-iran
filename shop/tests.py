@@ -218,6 +218,34 @@ class CheckoutTests(ShopTestCase):
         order.events.update(created_at=timezone.now() - timezone.timedelta(days=10))
         self.assertEqual(cancel_overdue(), 1)
 
+    def test_order_paid_while_the_daily_job_runs_is_not_cancelled(self):
+        """The payment is confirmed after the job listed the unpaid orders but before it reaches this one."""
+        from unittest import mock
+
+        from django.utils import timezone
+
+        from . import services
+
+        orders = []
+        for _ in range(2):
+            self.add(self.mat)
+            self.checkout()
+            orders.append(Purchase.objects.latest("created_at").orders.get())
+        Order.objects.update(created_at=timezone.now() - timezone.timedelta(days=10))
+        cancel, paid = services.cancel, []
+
+        def pay_first_then_cancel(order, *args, **kwargs):
+            if not paid:
+                paid.append(order.pk)
+                services.confirm_payment(order, None)
+            return cancel(order, *args, **kwargs)
+
+        with mock.patch.object(services, "cancel", pay_first_then_cancel):
+            self.assertEqual(services.cancel_overdue(), 1)
+        self.assertEqual(Order.objects.get(pk=paid[0]).status, Order.Status.PAID)
+        other = next(o for o in orders if o.pk != paid[0])
+        self.assertEqual(Order.objects.get(pk=other.pk).status, Order.Status.CANCELLED)
+
     def test_english_cart_when_enabled(self):
         shop = ShopSettings.load()
         shop.cart_enabled_en = True

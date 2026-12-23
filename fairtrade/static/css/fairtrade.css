@@ -176,9 +176,13 @@ p { margin: 0 0 1em; }
 }
 
 /* The menu folds into the "Menu" button on narrow screens, and also on wider
-   ones when the admin's menu items do not fit on one line (the script in
-   base.html adds --tight, then --compact). */
+   ones when the admin's menu items do not fit on one line. The script in
+   base.html tries, in this order: --tight (logo without its text), --wide (the
+   header uses the room beside the page's column, with closer items), --compact. */
 .site-header--tight .site-logo__text { display: none; }
+.site-header--wide .site-header__inner { max-width: 1560px; gap: 12px; }
+.site-header--wide .main-nav a { padding-inline: 5px; font-size: 0.9rem; }
+.site-header--compact .site-logo__text { display: none; }
 .site-header--compact .nav-toggle { display: inline-flex; margin-inline-start: auto; }
 .site-header--compact .main-nav {
   display: none; position: absolute; inset-inline: 0; top: 100%;

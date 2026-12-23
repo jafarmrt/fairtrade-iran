@@ -1,0 +1,20 @@
+{% load wagtailadmin_tags %}
+{% comment %}The whole user form on one page (core/users.py), instead of Wagtail's «حساب کاربری» and «نقش‌ها» tabs.{% endcomment %}
+<div class="ft-user-form">
+    <h2 class="w-h3">مشخصات</h2>
+    <ul class="fields">
+        {% if form.separate_username_field %}<li>{% formattedfield form.username_field %}</li>{% endif %}
+        <li>{% formattedfield form.email %}</li>
+        <li>{% formattedfield form.first_name %}</li>
+        <li>{% formattedfield form.last_name %}</li>
+        {% if form.password1 %}<li>{% formattedfield form.password1 %}</li>{% endif %}
+        {% if form.password2 %}<li>{% formattedfield form.password2 %}</li>{% endif %}
+        {% if form.is_active %}<li>{% formattedfield form.is_active %}</li>{% endif %}
+    </ul>
+    <h2 class="w-h3">نقش و دسترسی</h2>
+    <ul class="fields">
+        <li>{% formattedfield form.groups %}</li>
+        <li class="ft-user-form__members">{% formattedfield form.managed_members %}</li>
+        {% if form.is_superuser %}<li>{% formattedfield form.is_superuser %}</li>{% endif %}
+    </ul>
+</div>

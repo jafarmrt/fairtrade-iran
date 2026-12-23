@@ -145,6 +145,40 @@ class ThrottleTests(TestCase):
         self.assertEqual(self.client.post(page.url, {}).status_code, 429)
 
 
+class ThrottleWindowTests(SimpleTestCase):
+    """The window runs from the first event to its end, with every cache backend (production uses files)."""
+
+    def check_window(self):
+        from unittest import mock
+
+        from core import throttle
+
+        cache.clear()
+        start = 1_800_000_000
+        with mock.patch("time.time", return_value=start):
+            throttle.add("sms_code_mobile", "09120000000")
+        for minute in (1, 20, 40, 58):
+            with mock.patch("time.time", return_value=start + minute * 60):
+                throttle.add("sms_code_mobile", "09120000000")
+        with mock.patch("time.time", return_value=start + 59 * 60):
+            self.assertEqual(throttle.count("sms_code_mobile", "09120000000"), 5)
+            self.assertTrue(throttle.blocked("sms_code_mobile", "09120000000"))
+        with mock.patch("time.time", return_value=start + 61 * 60):
+            self.assertFalse(throttle.blocked("sms_code_mobile", "09120000000"))
+            self.assertEqual(throttle.add("sms_code_mobile", "09120000000"), 1)
+
+    @override_settings(CACHES=LOCMEM)
+    def test_memory_cache(self):
+        self.check_window()
+
+    def test_file_cache_as_in_production(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder, override_settings(CACHES={"default": {
+                "BACKEND": "django.core.cache.backends.filebased.FileBasedCache", "LOCATION": folder}}):
+            self.check_window()
+
+
 class FillTests(SimpleTestCase):
     def test_fills_known_names_and_keeps_the_rest(self):
         self.assertEqual(fill("سلام {name} {unknown}", {"name": "مریم"}), "سلام مریم {unknown}")

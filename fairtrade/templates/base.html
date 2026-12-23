@@ -48,10 +48,14 @@
             return width + gap * Math.max(items.length - 1, 0) > nav.clientWidth + 1;
         }
         function fit() {
-            header.classList.remove("site-header--tight", "site-header--compact");
+            header.classList.remove("site-header--tight", "site-header--wide", "site-header--compact");
             if (window.innerWidth <= 900 || !overflows()) return;
             header.classList.add("site-header--tight");
-            if (overflows()) header.classList.replace("site-header--tight", "site-header--compact");
+            if (!overflows()) return;
+            header.classList.add("site-header--wide");
+            if (!overflows()) return;
+            header.classList.remove("site-header--tight", "site-header--wide");
+            header.classList.add("site-header--compact");
         }
         var timer;
         window.addEventListener("resize", function () { clearTimeout(timer); timer = setTimeout(fit, 100); });

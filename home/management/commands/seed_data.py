@@ -21,6 +21,15 @@ ROOT_TITLE = "همهٔ صفحه‌ها"
 EDITORIAL_WORKFLOW = "تأیید انتشار محتوا"
 EDITORIAL_TASK = "تأیید هیئت مدیره"
 GROUPS = [SECRETARIAT, COMMISSION, BOARD, PR, MEMBERS_GROUP, ASSEMBLY_SECRETARY, MARKET]
+# One line per group on the user form (core/users.py): what the rights given by seed_content open.
+GROUP_HELP = {
+    SECRETARIAT: "پرونده‌های عضویت، گواهی و حق عضویت، پروفایل اعضا، سفارش‌ها و پیام‌های سایت",
+    COMMISSION: "ارزیابی و رأی پرونده‌های عضویت، شکایت‌های محرمانه، اخطار و تعلیق",
+    BOARD: "تأیید و انتشار صفحه‌ها و خبرها، اسناد هیئت مدیره",
+    PR: "نوشتن صفحه و خبر، عکس‌ها و معرفی اعضا؛ انتشار صفحه‌ها با تأیید هیئت مدیره",
+    ASSEMBLY_SECRETARY: "برگزاری مجمع عمومی و رأی‌گیری، رسیدگی به اعتراض‌ها",
+    MARKET: "سفارش‌های فروشگاه، رسید پرداخت و تسویه، سفارش‌های عمده",
+}
 
 # Document collections and who may download their files.
 # An empty list means public.

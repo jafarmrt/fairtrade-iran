@@ -67,11 +67,14 @@ def apply(page, request, member_type):
         return render(page, request, "membership/apply_closed.html", ctx, suffix)
 
     if request.method == "POST":
-        if throttle.hit(request, "apply"):
+        # Only applications that were sent count towards "apply": the form is long, and correcting
+        # it must not lock the applicant out. "apply_try" is the wide limit on any post.
+        if throttle.hit(request, "apply_try") or throttle.blocked("apply", throttle.client_ip(request)):
             return throttle.throttled_response(request)
         form = ApplicationForm(request.POST, request.FILES, member_type=member_type, is_en=is_en, page=page)
         if form.is_valid():
             application = save_application(form, member_type, is_en, ms)
+            throttle.add("apply", throttle.client_ip(request))
             transaction.on_commit(lambda: notifications.submitted(application, request=request))
             request.session[SESSION_DONE] = application.tracking_code
             return redirect(page.url + page.reverse_subpage("apply_done"))

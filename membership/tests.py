@@ -162,6 +162,31 @@ class ApplicationFormTests(MembershipTestCase):
         self.client.post("/fa/membership/apply/producer/", self.producer_post(nickname="bot"))
         self.assertFalse(MembershipApplication.objects.exists())
 
+    @override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+                                           "LOCATION": "apply-tests"}},
+                       THROTTLE_LIMITS={"apply": (2, 3600), "apply_try": (12, 3600)})
+    def test_only_sent_applications_count_towards_the_limit(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        url = "/fa/membership/apply/producer/"
+        for _ in range(6):  # corrections of a long form must not lock the applicant out
+            self.assertEqual(self.client.post(url, {"name": "کارگاه نمونه"}).status_code, 200)
+        for _ in range(2):
+            self.assertEqual(self.client.post(url, self.producer_post()).status_code, 302)
+        self.assertEqual(self.client.post(url, self.producer_post()).status_code, 429)
+        self.assertEqual(MembershipApplication.objects.count(), 2)
+
+    @override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+                                           "LOCATION": "apply-tests"}},
+                       THROTTLE_LIMITS={"apply_try": (3, 3600)})
+    def test_endless_incomplete_posts_are_still_stopped(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        codes = [self.client.post("/fa/membership/apply/producer/", {"name": "x"}).status_code for _ in range(4)]
+        self.assertEqual(codes, [200, 200, 200, 429])
+
     def test_english_form_keeps_language_and_names(self):
         data = {"name": "Jane Doe", "name_en": "جین", "email": "jane@example.org", "phone": "+44 7700 900123",
                 "city": "London", "agreed_principles": "on", "receipt": pdf()}

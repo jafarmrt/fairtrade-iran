@@ -22,6 +22,8 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
         "LOCATION": os.environ.get("CACHE_DIR", "/tmp/fairtrade-cache"),
+        # Django's default (300) would throw away sign-in counts at random on a busy day.
+        "OPTIONS": {"MAX_ENTRIES": 5000},
     }
 }
 
