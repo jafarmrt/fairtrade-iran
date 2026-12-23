@@ -220,6 +220,9 @@ def seller_can_cancel(order):
 @transaction.atomic
 def cancel(order, user, reason, by=STAFF):
     order = Order.objects.select_for_update().get(pk=order.pk)
+    if by == SYSTEM and order.status != Order.Status.AWAITING_PAYMENT:
+        # The daily job only closes unpaid orders; this one was paid (or a receipt came) after the job listed it.
+        raise OrderError("این سفارش دیگر در انتظار پرداخت نیست.", "This order is no longer waiting for payment.")
     if order.status not in Order.CANCELLABLE:
         raise OrderError("سفارش ارسال‌شده یا بسته را نمی‌توان لغو کرد.", "A shipped or closed order cannot be cancelled.")
     if by == SELLER and not seller_can_cancel(order):
@@ -311,6 +314,9 @@ def cancel_overdue(today=None):
     recently_rejected = OrderEvent.objects.filter(order=OuterRef("pk"), action="reject_payment", created_at__gte=limit)
     for order in Order.objects.filter(status=Order.Status.AWAITING_PAYMENT, created_at__lt=limit).exclude(
             Exists(recently_rejected)):
-        cancel(order, None, "مهلت پرداخت سفارش به پایان رسید.", by=SYSTEM)
+        try:
+            cancel(order, None, "مهلت پرداخت سفارش به پایان رسید.", by=SYSTEM)
+        except OrderError:
+            continue  # paid or closed in the meantime: leave it and go on with the rest
         count += 1
     return count

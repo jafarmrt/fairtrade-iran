@@ -8,6 +8,7 @@ THROTTLE_LIMITS = {"login_ip": (40, 900)}.
 """
 
 import hashlib
+import time
 
 from django.conf import settings
 from django.contrib.auth.backends import ModelBackend
@@ -25,7 +26,8 @@ DEFAULT_LIMITS = {
     "lookup": (20, 60 * 60),           # order / application look-ups from one address
     "contact": (10, 60 * 60),          # contact form messages
     "complaint": (10, 60 * 60),        # confidential complaints
-    "apply": (5, 60 * 60),             # membership applications
+    "apply": (5, 60 * 60),             # membership applications sent (corrections of the form do not count)
+    "apply_try": (40, 60 * 60),        # every post of the application form, complete or not
     "checkout": (10, 60 * 60),         # orders placed
     "two_factor_send": (8, 60 * 60),   # sign-in codes e-mailed to one user
     "sms_code_mobile": (5, 60 * 60),   # SMS sign-in codes sent to one mobile
@@ -52,8 +54,14 @@ def _key(scope, value):
     return f"throttle:{scope}:{digest}"
 
 
+def _state(scope, value):
+    """(events so far, when the window ends) from the cache; (0, 0) when there is no open window."""
+    events, ends = cache.get(_key(scope, value)) or (0, 0)
+    return (events, ends) if ends > time.time() else (0, 0)
+
+
 def count(scope, value):
-    return cache.get(_key(scope, value), 0) if value else 0
+    return _state(scope, value)[0] if value else 0
 
 
 def blocked(scope, value):
@@ -61,17 +69,19 @@ def blocked(scope, value):
 
 
 def add(scope, value):
-    """Count one more event; the window starts at the first event."""
+    """
+    Count one more event; the window starts at the first event. The end of the
+    window is stored with the count, because cache.incr() of the file cache
+    (production) would restart it with the cache's default 5 minutes.
+    """
     if not value:
         return 0
-    key, window = _key(scope, value), limit_for(scope)[1]
-    if cache.add(key, 1, window):
-        return 1
-    try:
-        return cache.incr(key)
-    except ValueError:  # expired between add() and incr()
-        cache.set(key, 1, window)
-        return 1
+    events, ends = _state(scope, value)
+    now = time.time()
+    if not events:
+        ends = now + limit_for(scope)[1]
+    cache.set(_key(scope, value), (events + 1, ends), max(ends - now, 1))
+    return events + 1
 
 
 def reset(scope, value):
